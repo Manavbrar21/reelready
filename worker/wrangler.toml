@@ -7,7 +7,7 @@ binding = "AI"
 
 [vars]
 # Set to the live GitHub Pages address at go-live, e.g. "https://yourname.github.io"
-ALLOWED_ORIGIN = "*"
+ALLOWED_ORIGIN = "https://manavbrar21.github.io"
 
 # Secrets (set with `npx wrangler secret put NAME`, never written here):
 #   ANTHROPIC_API_KEY, PEXELS_API_KEY, ACCESS_CODE

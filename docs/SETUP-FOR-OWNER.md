@@ -44,22 +44,16 @@ npx wrangler deploy
 
 It prints an address like `https://reelready-helper.<your-name>.workers.dev`. Copy it.
 
-## 2. Put the app on GitHub Pages
+## 2. Put the app on GitHub Pages (done)
 
-1. On github.com create a new **private or public** repository, e.g. `reelready`.
-2. In Terminal, in the `REEL APP` folder (replace the address with yours):
+The code is at github.com/Manavbrar21/reelready. The `app` folder is published from the
+`gh-pages` branch to **https://manavbrar21.github.io/reelready/**.
 
-```bash
-git switch main && git merge reel-app-trial
-```
+Whenever the app changes, publish it again from the `REEL APP` folder:
 
 ```bash
-git remote add origin https://github.com/<you>/reelready.git && git push -u origin main
+git push && git subtree push --prefix app origin gh-pages
 ```
-
-3. On GitHub: repository → **Settings → Pages → Source: GitHub Actions**.
-   Wait ~1 minute; **Actions** tab shows a green tick. Your app address is
-   `https://<you>.github.io/reelready/`.
 
 ## 3. Connect the two
 
@@ -67,7 +61,7 @@ git remote add origin https://github.com/<you>/reelready.git && git push -u orig
    - `WORKER_URL` = the workers.dev address from step 1 (no slash at the end)
    - `STUDIO_WHATSAPP` = your WhatsApp number with country code, e.g. `+1 403 555 0100`
    - `STUDIO_EMAIL` = backup email for feedback
-2. Open `worker/wrangler.toml` and set `ALLOWED_ORIGIN = "https://<you>.github.io"`.
+2. `worker/wrangler.toml` already allows `https://manavbrar21.github.io`.
 3. Publish both again:
 
 ```bash
@@ -75,7 +69,7 @@ cd worker && npx wrangler deploy && cd ..
 ```
 
 ```bash
-git commit -am "go live settings" && git push
+git commit -am "go live settings" && git push && git subtree push --prefix app origin gh-pages
 ```
 
 ## 4. Test it yourself on your iPhone first
