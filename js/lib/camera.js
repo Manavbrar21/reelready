@@ -3,17 +3,18 @@ export const widestZoom = caps => (caps?.zoom && typeof caps.zoom.min === 'numbe
 const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
 // Try 0: portrait HD (works on iPhone). Try 1: just "the front camera", in case try 0 gives a black picture.
-export function cameraConstraints(level) {
-  if (level === 0) return { video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: AUDIO };
+// Wide: the camera's full 3:4 picture (more of the room); otherwise portrait HD 9:16.
+export function cameraConstraints(level, wide = false) {
+  if (level === 0) return { video: { facingMode: 'user', width: { ideal: wide ? 1440 : 1080 }, height: { ideal: 1920 } }, audio: AUDIO };
   if (level === 1) return { video: { facingMode: 'user' }, audio: AUDIO };
   return null;
 }
 
-export async function openFrontCamera(level = 0) {
+export async function openFrontCamera(level = 0, wide = false) {
   if (!navigator.mediaDevices?.getUserMedia) {
     const e = new Error('no camera api'); e.name = 'NotSupportedError'; throw e;
   }
-  const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints(level));
+  const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints(level, wide));
   if (level === 0) {
     // Front cameras often start a little zoomed in for video: ask for the widest view if allowed.
     const track = stream.getVideoTracks()[0];
@@ -64,9 +65,9 @@ export function pickRecordMime() {
 let shared = null;
 const live = s => s && s.getVideoTracks().some(t => t.readyState === 'live');
 
-export async function getCamera(level = 0) {
+export async function getCamera(level = 0, wide = false) {
   if (live(shared)) return shared;
-  shared = await openFrontCamera(level);
+  shared = await openFrontCamera(level, wide);
   return shared;
 }
 export function stopCamera() {
