@@ -63,9 +63,12 @@ textarea { min-height: 180px; resize: vertical; }
 .take { display: flex; gap: 12px; align-items: center; }
 .take video { width: 72px; height: 128px; object-fit: cover; border-radius: 10px; background: #000; flex: none; }
 .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tpl { aspect-ratio: 9/14; border-radius: 14px; border: 2px solid var(--line); background: #222; position: relative; overflow: hidden; padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; }
+.tpl { border-radius: 14px; border: 3px solid var(--line); background: #222; overflow: hidden; cursor: pointer; }
 .tpl.selected { border-color: var(--accent); }
-.tpl .name { position: absolute; top: 8px; left: 10px; font-size: 13px; color: #ddd; font-weight: 700; }
+.tpl-canvas { display: block; width: 100%; aspect-ratio: 9/16; }
+.tpl .name { padding: 7px 10px; font-size: 14px; font-weight: 700; text-align: center; background: var(--card); }
+.tpl.selected .name { color: var(--accent); }
+.slot-canvas { width: 84px; height: 150px; border-radius: 10px; background: #26262d; display: block; }
 .broll-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
 .broll-slot { flex: none; width: 84px; text-align: center; font-size: 12px; color: var(--muted); }
 .broll-slot video, .broll-slot .empty { width: 84px; height: 150px; object-fit: cover; border-radius: 10px; background: #000; display: grid; place-items: center; }
