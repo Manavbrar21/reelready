@@ -31,7 +31,7 @@ export async function render(root, { takeId }) {
   const script = await getScript(take.scriptId);
   let tplId = localStorage.getItem('template') || TEMPLATES[0].id;
   let useBroll = localStorage.getItem('broll') !== 'off';
-  let framing = localStorage.getItem('framing') || 'fill';
+  let framing = localStorage.getItem('framing2') || 'fit';
 
   const grid = h('div', { class: 'tpl-grid' });
   const hook = script?.hook || 'Your opening line shows here';
@@ -48,8 +48,8 @@ export async function render(root, { takeId }) {
   brollToggle.checked = useBroll;
   brollToggle.onchange = () => { useBroll = brollToggle.checked; localStorage.setItem('broll', useBroll ? 'on' : 'off'); };
   const fullToggle = h('input', { type: 'checkbox', style: 'width:auto;margin-right:10px' });
-  fullToggle.checked = framing === 'fit';
-  fullToggle.onchange = () => { framing = fullToggle.checked ? 'fit' : 'fill'; localStorage.setItem('framing', framing); drawGrid(); };
+  fullToggle.checked = framing === 'fill';
+  fullToggle.onchange = () => { framing = fullToggle.checked ? 'fill' : 'fit'; localStorage.setItem('framing2', framing); drawGrid(); };
   const status = h('div');
   const brollArea = h('div');
   const go = h('button', { class: 'btn', onclick: make }, '🎬 Make my reel');
@@ -59,7 +59,7 @@ export async function render(root, { takeId }) {
       h('button', { class: 'icon-btn', onclick: () => show('takes', { scriptId: take.scriptId }) }, '✕')),
     h('p', { class: 'sub' }, 'We cut the pauses, add captions and a title for you.'),
     grid,
-    h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, fullToggle, 'Wide view (show everything the camera saw, no crop)'),
+    h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, fullToggle, 'Fill the whole screen (closer — crops the sides)'),
     h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, brollToggle, 'Add b-roll (short clips between your talking)'),
     brollArea, status, go);
 
