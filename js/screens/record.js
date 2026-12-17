@@ -1,5 +1,5 @@
 import { h, toast, uid } from '../lib/ui.js';
-import { openFrontCamera, cameraErrorMessage, pickRecordMime } from '../lib/camera.js';
+import { openFrontCamera, cameraErrorMessage, pickRecordMime, waitForPicture } from '../lib/camera.js';
 import { positionAt, countWords } from '../lib/teleprompter.js';
 import { getScript, saveScript, saveTake, listTakes } from '../store.js';
 import { keepAwake } from '../render/renderer.js';
@@ -74,12 +74,18 @@ export async function render(root, { scriptId } = {}) {
 
   async function startCamera() {
     errorArea.innerHTML = '';
+    recBtn.disabled = true;
     try {
-      stream = await openFrontCamera();
-      video.srcObject = stream;
+      for (let level = 0; level <= 1; level++) {
+        stream?.getTracks().forEach(t => t.stop());
+        stream = await openFrontCamera(level);
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        // If the picture stays black, reopen the camera with the simplest settings.
+        if (await waitForPicture(video) || level === 1) break;
+      }
       const st = stream.getVideoTracks()[0]?.getSettings?.() || {};
       if (st.width) camInfo.textContent = `camera ${st.width}×${st.height}`;
-      await video.play().catch(() => {});
       recBtn.disabled = false;
     } catch (e) {
       recBtn.disabled = true;
