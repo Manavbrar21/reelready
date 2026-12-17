@@ -200,3 +200,28 @@ export async function renderReel(take, timeline, template, audioCtx, onProgress 
     cleanup();
   }
 }
+
+// A still of one style, drawn exactly like the reel: the person's own frame, the title box and a caption.
+export function drawPreview(canvas, frame, template, hook, chunk, t) {
+  const ctx = canvas.getContext('2d');
+  const s = canvas.width / W;
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  ctx.fillStyle = '#26262d'; ctx.fillRect(0, 0, W, H);
+  if (frame && frame.videoWidth) drawCover(ctx, frame);
+  if (hook) drawTitle(ctx, { text: hook }, template);
+  drawCaption(ctx, chunk, t, template);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// Load a take and stop on one frame (for previews and thumbnails). Caller revokes nothing: done here.
+export async function grabFrame(blob, atSec = 1) {
+  const url = URL.createObjectURL(blob);
+  const v = makeVideo(url);
+  try {
+    await withTimeout(once(v, 'loadeddata'), 8000, 'no frame');
+    v.currentTime = Math.min(atSec, Number.isFinite(v.duration) ? v.duration / 2 : atSec);
+    await withTimeout(once(v, 'seeked'), 5000, 'no frame');
+    return v;
+  } catch { return null; }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 60_000); }
+}
