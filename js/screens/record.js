@@ -1,5 +1,5 @@
 import { h, toast, uid } from '../lib/ui.js';
-import { getCamera, stopCamera, cameraErrorMessage, pickRecordMime, waitForPicture, readStatus, tunePortrait } from '../lib/camera.js';
+import { getCamera, stopCamera, cameraErrorMessage, pickRecordMime, waitForPicture, readStatus } from '../lib/camera.js';
 import { positionAt, countWords } from '../lib/teleprompter.js';
 import { getScript, saveScript, saveTake, listTakes } from '../store.js';
 import { keepAwake } from '../render/renderer.js';
@@ -74,13 +74,7 @@ export async function render(root, { scriptId } = {}) {
       stream = await getCamera(level);
       video.srcObject = stream;
       await video.play().catch(() => {});
-      let ok = await waitForPicture(video, 3000);
-      if (ok) {
-        // Find the widest picture that is still vertical, on the open camera (no new permission question).
-        camInfo.textContent = 'Setting up camera…';
-        await tunePortrait(stream, video);
-        ok = await waitForPicture(video, 2000);
-      }
+      const ok = await waitForPicture(video, 3000);
       camInfo.textContent = readStatus(video, stream);
       if (!ok) {
         errorArea.append(h('div', { class: 'error' },
