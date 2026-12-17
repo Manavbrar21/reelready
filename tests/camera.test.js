@@ -12,3 +12,13 @@ test('unknown errors get a general message', () =>
 import { widestZoom } from '../app/js/lib/camera.js';
 test('picks the widest zoom the camera allows', () => assert.equal(widestZoom({ zoom: { min: 1, max: 5 } }), 1));
 test('no zoom control means leave the camera alone', () => assert.equal(widestZoom({}), null));
+
+import { cameraConstraints } from '../app/js/lib/camera.js';
+test('first try uses the settings that worked on iPhone (portrait HD)', () => {
+  const c = cameraConstraints(0);
+  assert.deepEqual(c.video, { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } });
+});
+test('fallback asks only for the front camera, nothing else', () => {
+  assert.deepEqual(cameraConstraints(1).video, { facingMode: 'user' });
+});
+test('there is no third try', () => assert.equal(cameraConstraints(2), null));

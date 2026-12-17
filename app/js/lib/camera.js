@@ -1,19 +1,39 @@
 export const widestZoom = caps => (caps?.zoom && typeof caps.zoom.min === 'number' ? caps.zoom.min : null);
 
-export async function openFrontCamera() {
+const AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+// Try 0: portrait HD (works on iPhone). Try 1: just "the front camera", in case try 0 gives a black picture.
+export function cameraConstraints(level) {
+  if (level === 0) return { video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: AUDIO };
+  if (level === 1) return { video: { facingMode: 'user' }, audio: AUDIO };
+  return null;
+}
+
+export async function openFrontCamera(level = 0) {
   if (!navigator.mediaDevices?.getUserMedia) {
     const e = new Error('no camera api'); e.name = 'NotSupportedError'; throw e;
   }
-  const stream = await navigator.mediaDevices.getUserMedia({
-    // Ask for the full 4:3 sensor picture: 16:9 modes crop the sensor and look zoomed in.
-    video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 30 } },
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-  });
-  // Front cameras often start a little zoomed in for video: ask for the widest view if allowed.
-  const track = stream.getVideoTracks()[0];
-  const zoom = widestZoom(track?.getCapabilities?.());
-  if (zoom !== null) await track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
+  const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints(level));
+  if (level === 0) {
+    // Front cameras often start a little zoomed in for video: ask for the widest view if allowed.
+    const track = stream.getVideoTracks()[0];
+    const zoom = widestZoom(track?.getCapabilities?.());
+    if (zoom !== null) await track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
+  }
   return stream;
+}
+
+// Resolves true once the preview is showing real frames, false if it stays black.
+export function waitForPicture(video, ms = 2500) {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const check = () => {
+      if (video.videoWidth > 0 && video.readyState >= 2) return resolve(true);
+      if (Date.now() - t0 > ms) return resolve(false);
+      setTimeout(check, 150);
+    };
+    check();
+  });
 }
 
 export function cameraErrorMessage(errName) {
