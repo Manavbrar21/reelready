@@ -59,7 +59,7 @@ export async function render(root, { takeId }) {
       h('button', { class: 'icon-btn', onclick: () => show('takes', { scriptId: take.scriptId }) }, '✕')),
     h('p', { class: 'sub' }, 'We cut the pauses, add captions and a title for you.'),
     grid,
-    h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, fullToggle, 'Full view (show everything the camera saw, no crop)'),
+    h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, fullToggle, 'Wide view (show everything the camera saw, no crop)'),
     h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, brollToggle, 'Add b-roll (short clips between your talking)'),
     brollArea, status, go);
 

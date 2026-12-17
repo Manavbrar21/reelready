@@ -38,7 +38,7 @@ export async function render(root, { scriptId } = {}) {
   const speedLabel = h('span', {}, `Speed ${wpm}`);
   const speed = h('input', { type: 'range', min: 100, max: 200, step: 10, value: wpm });
   const mirrorBtn = h('button', { class: 'btn small secondary' }, 'Mirror');
-  const fullBtn = h('button', { class: 'btn small secondary' }, framing === 'fit' ? 'Fill' : 'Full view');
+  const fullBtn = h('button', { class: 'btn small secondary' }, framing === 'fit' ? 'Close-up' : 'Wide view');
   const camInfo = h('span', { class: 'muted', style: 'font-size:11px' });
   const doneBtn = h('button', { class: 'btn small' }, 'Done');
   const backBtn = h('button', { class: 'btn small secondary' }, 'Back');
@@ -53,15 +53,18 @@ export async function render(root, { scriptId } = {}) {
 
   speed.oninput = () => { wpm = +speed.value; speedLabel.textContent = `Speed ${wpm}`; localStorage.setItem('wpm', wpm); };
   mirrorBtn.onclick = () => { mirror = !mirror; video.classList.toggle('mirror', mirror); localStorage.setItem('mirror', mirror ? 'on' : 'off'); };
+  // Wide view = the camera's full picture, shown whole (soft blur fills the rest in the reel).
   fullBtn.onclick = () => {
+    if (recording || starting) return;
     framing = framing === 'fit' ? 'fill' : 'fit'; localStorage.setItem('framing', framing);
-    video.classList.toggle('fit', framing === 'fit'); fullBtn.textContent = framing === 'fit' ? 'Fill' : 'Full view';
+    video.classList.toggle('fit', framing === 'fit'); fullBtn.textContent = framing === 'fit' ? 'Close-up' : 'Wide view';
+    startCamera(true);
   };
   backBtn.onclick = () => show('script');
   doneBtn.onclick = () => show('takes', { scriptId: script.id });
 
   // Teleprompter scroll: time only advances while recording and not paused.
-  let scrollTime = 0, paused = false, lastTs = 0, recording = false;
+  let scrollTime = 0, paused = false, lastTs = 0, recording = false, starting = false;
   prompter.onclick = () => { paused = !paused; toast(paused ? 'Script paused' : 'Script running', 900); };
   const tick = ts => {
     if (recording && !paused && lastTs) scrollTime += (ts - lastTs) / 1000;
@@ -72,12 +75,12 @@ export async function render(root, { scriptId } = {}) {
   };
   raf = requestAnimationFrame(tick);
 
-  async function startCamera(fresh = false) {
+  async function startCamera(fresh = false, level = 0) {
     errorArea.innerHTML = '';
     recBtn.disabled = true;
     try {
       if (fresh) stopCamera();
-      stream = await getCamera(fresh ? 1 : 0);
+      stream = await getCamera(level, framing === 'fit');
       video.srcObject = stream;
       await video.play().catch(() => {});
       const ok = await waitForPicture(video, 3000);
@@ -86,7 +89,7 @@ export async function render(root, { scriptId } = {}) {
         errorArea.append(h('div', { class: 'error' },
           h('p', {}, "The camera is on but the picture is black. Tap Restart camera. If it stays black, close the app fully and open it again."),
           h('p', { class: 'muted', style: 'font-size:12px' }, readStatus(video, stream)),
-          h('button', { class: 'btn small', onclick: () => startCamera(true) }, 'Restart camera')));
+          h('button', { class: 'btn small', onclick: () => startCamera(true, 1) }, 'Restart camera')));
       }
       recBtn.disabled = false;
     } catch (e) {
@@ -97,7 +100,7 @@ export async function render(root, { scriptId } = {}) {
   }
   await startCamera();
 
-  let chunks = [], startedAt = 0, mime = '', starting = false;
+  let chunks = [], startedAt = 0, mime = '';
   async function beginRecording() {
     if (starting || recording || !stream) return;
     starting = true; recBtn.disabled = true; saveErrors.innerHTML = '';

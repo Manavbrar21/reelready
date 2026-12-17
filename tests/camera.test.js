@@ -32,3 +32,7 @@ test('status explains a black picture', () => {
   assert.equal(cameraStatus({ track: 'ended', muted: false, w: 0, h: 0, ready: 0 }), 'no picture: camera was closed (track ended, video 0×0, ready 0)');
   assert.equal(cameraStatus({ track: 'live', muted: false, w: 0, h: 0, ready: 0 }), 'no picture yet (track live, video 0×0, ready 0)');
 });
+
+test('wide view asks for the full squarer (3:4) camera picture', () => {
+  assert.deepEqual(cameraConstraints(0, true).video, { facingMode: 'user', width: { ideal: 1440 }, height: { ideal: 1920 } });
+});
