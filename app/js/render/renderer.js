@@ -1,8 +1,10 @@
 // Builds the finished reel on the phone: plays the take (muted) into a canvas, draws captions,
 // title card, zooms and b-roll on top, plays the take's decoded sound alongside, and records both.
 
+import { PUSH } from '../lib/timeline.js';
+
 export const W = 1080, H = 1920, FPS = 30;
-const MIMES = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+const MIMES = ['video/mp4;codecs=avc3,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 
 export function pickMimeType(isSupported) {
   const m = MIMES.find(t => isSupported(t));
@@ -55,12 +57,30 @@ function makeVideo(src) {
   return v;
 }
 
+// Zooms aim at the face (upper part of the frame), not the middle, so heads never get cut off.
+const FACE_Y = 0.38;
 function drawCover(ctx, video, scale = 1) {
   const vw = video.videoWidth || W, vh = video.videoHeight || H;
   const s = Math.max(W / vw, H / vh) * scale;
   const dw = vw * s, dh = vh * s;
-  ctx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  ctx.drawImage(video, (W - dw) / 2, (H - dh) * FACE_Y, dw, dh);
 }
+
+const canBlur = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+// "Full view": the whole camera picture, with a soft blurred copy filling the space behind it.
+function drawFit(ctx, video, scale = 1) {
+  ctx.save();
+  if (canBlur) ctx.filter = 'blur(40px) brightness(0.55)';
+  drawCover(ctx, video, 1.1);
+  ctx.restore();
+  if (!canBlur) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H); }
+  const vw = video.videoWidth || W, vh = video.videoHeight || H;
+  const s = Math.min(W / vw, H / vh) * scale;
+  const dw = vw * s, dh = vh * s;
+  ctx.drawImage(video, (W - dw) / 2, (H - dh) * FACE_Y, dw, dh);
+}
+
+const drawPerson = (ctx, video, scale, framing) => (framing === 'fit' ? drawFit(ctx, video, scale) : drawCover(ctx, video, scale));
 
 function wrapLines(ctx, text, maxWidth) {
   const words = text.split(/\s+/); const lines = []; let line = '';
@@ -153,7 +173,9 @@ export async function renderReel(take, timeline, template, audioCtx, onProgress 
         drawCover(ctx, roll.el);
       } else {
         const z = timeline.zooms.find(z => outT >= z.start && outT < z.end);
-        drawCover(ctx, main, z ? z.scale : 1);
+        const shot = (timeline.shots || []).find(x => outT >= x.start && outT < x.end);
+        const p = shot ? (outT - shot.start) / Math.max(0.1, shot.end - shot.start) : 0;
+        drawPerson(ctx, main, (z ? z.scale : 1) * (1 + PUSH * p), timeline.framing);
       }
       if (timeline.title.text && outT < timeline.title.end) drawTitle(ctx, timeline.title, template);
       const cap = timeline.captions.find(c => outT >= c.start && outT <= c.end + 0.15);
@@ -202,12 +224,12 @@ export async function renderReel(take, timeline, template, audioCtx, onProgress 
 }
 
 // A still of one style, drawn exactly like the reel: the person's own frame, the title box and a caption.
-export function drawPreview(canvas, frame, template, hook, chunk, t) {
+export function drawPreview(canvas, frame, template, hook, chunk, t, framing = 'fill') {
   const ctx = canvas.getContext('2d');
   const s = canvas.width / W;
   ctx.setTransform(s, 0, 0, s, 0, 0);
   ctx.fillStyle = '#26262d'; ctx.fillRect(0, 0, W, H);
-  if (frame && frame.videoWidth) drawCover(ctx, frame);
+  if (frame && frame.videoWidth) drawPerson(ctx, frame, 1, framing);
   if (hook) drawTitle(ctx, { text: hook }, template);
   drawCaption(ctx, chunk, t, template);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

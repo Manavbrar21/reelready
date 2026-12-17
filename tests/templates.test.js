@@ -15,3 +15,10 @@ test('every template has all settings', () => {
     assert.equal(typeof t.zoomPunch, 'boolean');
   }
 });
+
+test('every style punches in at cuts, by a sensible amount', () => {
+  for (const t of TEMPLATES) {
+    assert.equal(t.zoomPunch, true, t.id);
+    assert.ok(t.zoomScale >= 1.05 && t.zoomScale <= 1.3, t.id);
+  }
+});

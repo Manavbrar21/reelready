@@ -47,6 +47,7 @@ textarea { min-height: 180px; resize: vertical; }
 .screen-full { background: #000; }
 .rec-video { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, calc(100dvh * 9 / 16)); aspect-ratio: 9 / 16; height: auto; object-fit: cover; background: #000; }
 .rec-video.mirror { transform: translate(-50%, -50%) scaleX(-1); }
+.rec-video.fit { object-fit: contain; }
 .prompter { position: absolute; left: 0; right: 0; top: calc(10px + var(--safe-top)); height: 38%; overflow: hidden;
   background: rgba(0,0,0,.55); -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent); }
 .prompter-text { padding: 40% 22px 200px; font-size: 30px; line-height: 1.35; font-weight: 700; will-change: transform; }

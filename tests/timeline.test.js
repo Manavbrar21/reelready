@@ -24,3 +24,21 @@ test('a b-roll slot with no clip shows the talking head', () => {
   assert.equal(t.broll.length, 1);
   assert.equal(t.broll[0].start, 6);
 });
+
+const clean = TEMPLATES.find(t => t.id === 'clean-pro');
+test('every cut switches framing: normal, punch in, normal', () => {
+  const ranges = [{ start: 0, end: 2 }, { start: 3, end: 5 }, { start: 6, end: 8 }];
+  const t = buildTimeline({ ranges, words: [], template: clean, hook: '', broll: [] });
+  assert.equal(t.zooms.length, 1);
+  assert.equal(t.zooms[0].start, 2);
+  assert.equal(t.zooms[0].end, 4);
+  assert.equal(t.shots.length, 3);
+});
+test('a long take with no cuts still punches in at sentence breaks', () => {
+  const words = [];
+  for (let i = 0; i < 24; i++) words.push({ word: (i === 7 || i === 15) ? 'end.' : 'word', start: i * 0.5, end: i * 0.5 + 0.4 });
+  const t = buildTimeline({ ranges: [{ start: 0, end: 12 }], words, template: clean, hook: '', broll: [] });
+  assert.equal(t.shots.length, 3);
+  assert.equal(t.zooms.length, 1);
+  assert.equal(t.zooms[0].start, 4);
+});
