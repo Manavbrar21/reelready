@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ReelReady">
+  <meta name="theme-color" content="#0f0f12">
+  <title>ReelReady</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="app">
+    <section id="screen-setup" class="screen" hidden></section>
+    <section id="screen-script" class="screen" hidden></section>
+    <section id="screen-record" class="screen screen-full" hidden></section>
+    <section id="screen-takes" class="screen" hidden></section>
+    <section id="screen-edit" class="screen" hidden></section>
+    <section id="screen-finish" class="screen" hidden></section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

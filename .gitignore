@@ -1,0 +1,7 @@
+node_modules/
+.dev.vars
+.wrangler/
+.superpowers/
+._*
+.DS_Store
+app/smoke-take.mp4

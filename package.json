@@ -1,0 +1,11 @@
+{
+  "name": "reelready",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/ worker/test/"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9"
+  }
+}

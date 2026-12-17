@@ -1,0 +1,13 @@
+name = "reelready-helper"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+# Set to the live GitHub Pages address at go-live, e.g. "https://yourname.github.io"
+ALLOWED_ORIGIN = "*"
+
+# Secrets (set with `npx wrangler secret put NAME`, never written here):
+#   ANTHROPIC_API_KEY, PEXELS_API_KEY, ACCESS_CODE
