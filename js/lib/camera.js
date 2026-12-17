@@ -58,3 +58,31 @@ export function pickRecordMime() {
   if (typeof MediaRecorder === 'undefined') return '';
   return opts.find(t => MediaRecorder.isTypeSupported?.(t)) || '';
 }
+
+// One camera for the whole recording session: reopening the camera inside an iPhone home-screen app
+// can give a black picture and asks for permission again, so we keep it open between takes.
+let shared = null;
+const live = s => s && s.getVideoTracks().some(t => t.readyState === 'live');
+
+export async function getCamera(level = 0) {
+  if (live(shared)) return shared;
+  shared = await openFrontCamera(level);
+  return shared;
+}
+export function stopCamera() {
+  shared?.getTracks().forEach(t => t.stop());
+  shared = null;
+}
+
+export function cameraStatus({ track, muted, w, h, ready }) {
+  if (w > 0 && ready >= 2 && track === 'live') return `camera ${w}×${h}`;
+  const facts = `video ${w}×${h}, ready ${ready}`;
+  if (track === 'ended') return `no picture: camera was closed (track ended, ${facts})`;
+  if (muted) return `no picture: camera paused by the phone (track ${track}, muted, ${facts})`;
+  return `no picture yet (track ${track}, ${facts})`;
+}
+
+export function readStatus(video, stream) {
+  const t = stream?.getVideoTracks()[0];
+  return cameraStatus({ track: t?.readyState || 'none', muted: !!t?.muted, w: video.videoWidth, h: video.videoHeight, ready: video.readyState });
+}
