@@ -1,5 +1,5 @@
 // Caches the app itself so it opens fast and offline. Never caches server calls or videos.
-const CACHE = 'reelready-v9';
+const CACHE = 'reelready-v10';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/config.js', 'js/store.js', 'js/api.js',
