@@ -1,5 +1,5 @@
 import { h, toast, uid } from '../lib/ui.js';
-import { openFrontCamera, cameraErrorMessage, pickRecordMime, waitForPicture } from '../lib/camera.js';
+import { getCamera, stopCamera, cameraErrorMessage, pickRecordMime, waitForPicture, readStatus } from '../lib/camera.js';
 import { positionAt, countWords } from '../lib/teleprompter.js';
 import { getScript, saveScript, saveTake, listTakes } from '../store.js';
 import { keepAwake } from '../render/renderer.js';
@@ -11,7 +11,7 @@ let stream = null, recorder = null, raf = 0, onHide = null, releaseAwake = () =>
 export function leave() {
   cancelAnimationFrame(raf);
   if (recorder && recorder.state !== 'inactive') recorder.stop();
-  stream?.getTracks().forEach(t => t.stop());
+  // Camera stays open between takes (see getCamera); main.js closes it when you leave recording.
   stream = null; recorder = null;
   releaseAwake(); releaseAwake = () => {};
   if (onHide) document.removeEventListener('visibilitychange', onHide);
@@ -72,25 +72,27 @@ export async function render(root, { scriptId } = {}) {
   };
   raf = requestAnimationFrame(tick);
 
-  async function startCamera() {
+  async function startCamera(fresh = false) {
     errorArea.innerHTML = '';
     recBtn.disabled = true;
     try {
-      for (let level = 0; level <= 1; level++) {
-        stream?.getTracks().forEach(t => t.stop());
-        stream = await openFrontCamera(level);
-        video.srcObject = stream;
-        await video.play().catch(() => {});
-        // If the picture stays black, reopen the camera with the simplest settings.
-        if (await waitForPicture(video) || level === 1) break;
+      if (fresh) stopCamera();
+      stream = await getCamera(fresh ? 1 : 0);
+      video.srcObject = stream;
+      await video.play().catch(() => {});
+      const ok = await waitForPicture(video, 3000);
+      camInfo.textContent = readStatus(video, stream);
+      if (!ok) {
+        errorArea.append(h('div', { class: 'error' },
+          h('p', {}, "The camera is on but the picture is black. Tap Restart camera. If it stays black, close the app fully and open it again."),
+          h('p', { class: 'muted', style: 'font-size:12px' }, readStatus(video, stream)),
+          h('button', { class: 'btn small', onclick: () => startCamera(true) }, 'Restart camera')));
       }
-      const st = stream.getVideoTracks()[0]?.getSettings?.() || {};
-      if (st.width) camInfo.textContent = `camera ${st.width}×${st.height}`;
       recBtn.disabled = false;
     } catch (e) {
       recBtn.disabled = true;
       errorArea.append(h('div', { class: 'error' }, h('p', {}, cameraErrorMessage(e.name)),
-        h('button', { class: 'btn small', onclick: startCamera }, 'Try again')));
+        h('button', { class: 'btn small', onclick: () => startCamera(true) }, 'Try again')));
     }
   }
   await startCamera();

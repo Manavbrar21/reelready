@@ -22,3 +22,13 @@ test('fallback asks only for the front camera, nothing else', () => {
   assert.deepEqual(cameraConstraints(1).video, { facingMode: 'user' });
 });
 test('there is no third try', () => assert.equal(cameraConstraints(2), null));
+
+import { cameraStatus } from '../app/js/lib/camera.js';
+test('status shows size when the picture is live', () => {
+  assert.equal(cameraStatus({ track: 'live', muted: false, w: 1080, h: 1920, ready: 4 }), 'camera 1080×1920');
+});
+test('status explains a black picture', () => {
+  assert.equal(cameraStatus({ track: 'live', muted: true, w: 0, h: 0, ready: 0 }), 'no picture: camera paused by the phone (track live, muted, video 0×0, ready 0)');
+  assert.equal(cameraStatus({ track: 'ended', muted: false, w: 0, h: 0, ready: 0 }), 'no picture: camera was closed (track ended, video 0×0, ready 0)');
+  assert.equal(cameraStatus({ track: 'live', muted: false, w: 0, h: 0, ready: 0 }), 'no picture yet (track live, video 0×0, ready 0)');
+});
