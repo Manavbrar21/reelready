@@ -10,6 +10,7 @@ import { buildTimeline } from '../lib/timeline.js';
 import { TEMPLATES, templateById } from '../templates/index.js';
 import { renderReel, unlockAudio, withTimeout, drawPreview, grabFrame } from '../render/renderer.js';
 import { previewChunk, PREVIEW_TIME } from '../lib/captions.js';
+import { cleanWords } from '../lib/cleanup.js';
 import { shareOrDownload } from '../lib/share.js';
 import { show } from '../main.js';
 
@@ -17,9 +18,9 @@ let controller = null, audioCtx = null;
 export function leave() { controller?.abort(); controller = null; audioCtx?.close?.(); audioCtx = null; }
 
 // A style card: a still of the person's own take drawn in that style.
-function tile(t, selected, onPick, frame, hook, sample) {
+function tile(t, selected, onPick, frame, hook, sample, framing) {
   const canvas = h('canvas', { width: 360, height: 640, class: 'tpl-canvas' });
-  drawPreview(canvas, frame, t, hook, sample, PREVIEW_TIME);
+  drawPreview(canvas, frame, t, hook, sample, PREVIEW_TIME, framing);
   return h('div', { class: 'tpl' + (selected ? ' selected' : ''), onclick: onPick },
     canvas, h('div', { class: 'name' }, (selected ? '✓ ' : '') + t.name));
 }
@@ -30,6 +31,7 @@ export async function render(root, { takeId }) {
   const script = await getScript(take.scriptId);
   let tplId = localStorage.getItem('template') || TEMPLATES[0].id;
   let useBroll = localStorage.getItem('broll') !== 'off';
+  let framing = localStorage.getItem('framing') || 'fill';
 
   const grid = h('div', { class: 'tpl-grid' });
   const hook = script?.hook || 'Your opening line shows here';
@@ -38,13 +40,16 @@ export async function render(root, { takeId }) {
   const drawGrid = () => {
     grid.innerHTML = '';
     TEMPLATES.forEach(t => grid.append(tile(t, t.id === tplId,
-      () => { tplId = t.id; localStorage.setItem('template', t.id); drawGrid(); }, frame, hook, sample)));
+      () => { tplId = t.id; localStorage.setItem('template', t.id); drawGrid(); }, frame, hook, sample, framing)));
   };
   drawGrid();
   grabFrame(take.blob, 1).then(f => { frame = f; if (f) drawGrid(); });
   const brollToggle = h('input', { type: 'checkbox', style: 'width:auto;margin-right:10px' });
   brollToggle.checked = useBroll;
   brollToggle.onchange = () => { useBroll = brollToggle.checked; localStorage.setItem('broll', useBroll ? 'on' : 'off'); };
+  const fullToggle = h('input', { type: 'checkbox', style: 'width:auto;margin-right:10px' });
+  fullToggle.checked = framing === 'fit';
+  fullToggle.onchange = () => { framing = fullToggle.checked ? 'fit' : 'fill'; localStorage.setItem('framing', framing); drawGrid(); };
   const status = h('div');
   const brollArea = h('div');
   const go = h('button', { class: 'btn', onclick: make }, '🎬 Make my reel');
@@ -54,6 +59,7 @@ export async function render(root, { takeId }) {
       h('button', { class: 'icon-btn', onclick: () => show('takes', { scriptId: take.scriptId }) }, '✕')),
     h('p', { class: 'sub' }, 'We cut the pauses, add captions and a title for you.'),
     grid,
+    h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, fullToggle, 'Full view (show everything the camera saw, no crop)'),
     h('label', { style: 'display:flex;align-items:center;margin-top:18px' }, brollToggle, 'Add b-roll (short clips between your talking)'),
     brollArea, status, go);
 
@@ -74,11 +80,13 @@ export async function render(root, { takeId }) {
         take.words = words;
       }
       const duration = await videoDuration(take.blob);
-      const ranges = buildKeepRanges(words, duration);
+      const spoken = cleanWords(words); // no "um"s, no false starts
+      const ranges = buildKeepRanges(spoken, duration);
       const template = templateById(tplId);
-      const broll = useBroll ? await prepareBroll({ words, ranges, template, label, area: brollArea, frame }) : [];
+      const broll = useBroll ? await prepareBroll({ words: spoken, ranges, template, label, area: brollArea, frame }) : [];
       brollArea.innerHTML = '';
-      const timeline = buildTimeline({ ranges, words, template, hook: script?.hook || '', broll });
+      const timeline = buildTimeline({ ranges, words: spoken, template, hook: script?.hook || '', broll });
+      timeline.framing = framing;
       label.textContent = 'Making your reel… keep the app open';
       const { blob, mimeType } = await renderReel(take, timeline, template, audioCtx,
         p => { bar.style.width = `${Math.round(p * 100)}%`; }, controller.signal);

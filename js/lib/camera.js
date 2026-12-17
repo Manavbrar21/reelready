@@ -5,7 +5,8 @@ export async function openFrontCamera() {
     const e = new Error('no camera api'); e.name = 'NotSupportedError'; throw e;
   }
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } },
+    // Ask for the full 4:3 sensor picture: 16:9 modes crop the sensor and look zoomed in.
+    video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 30 } },
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
   });
   // Front cameras often start a little zoomed in for video: ask for the widest view if allowed.

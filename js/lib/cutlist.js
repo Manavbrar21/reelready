@@ -1,15 +1,16 @@
 // Which parts of the take to keep: every word (padded), joining pieces whose gap is short.
-export function buildKeepRanges(words, duration, { maxGap = 0.35, pad = 0.12 } = {}) {
+export function buildKeepRanges(words, duration, { maxGap = 0.25, pad = 0.1 } = {}) {
   if (!words.length) return [{ start: 0, end: duration }];
   const r = (x) => Math.round(x * 1e6) / 1e6;
   const out = [];
-  for (const w of [...words].sort((a, b) => a.start - b.start)) {
+  for (const w of [...words].filter(w => w.start < duration).sort((a, b) => a.start - b.start)) {
     const s = r(Math.max(0, w.start - pad)), e = r(Math.min(duration, w.end + pad));
     const last = out[out.length - 1];
     if (last && s - last.end <= maxGap) last.end = Math.max(last.end, e);
     else out.push({ start: s, end: e });
   }
-  return out;
+  const kept = out.filter(r => r.end - r.start > 0.05);
+  return kept.length ? kept : [{ start: 0, end: duration }];
 }
 
 // Map source-take times onto the cut reel's clock.
