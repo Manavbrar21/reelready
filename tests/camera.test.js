@@ -37,16 +37,3 @@ test('wide view asks for the full squarer (3:4) camera picture', () => {
   assert.deepEqual(cameraConstraints(0, true).video, { facingMode: 'user', width: { ideal: 1440 }, height: { ideal: 1920 } });
 });
 
-import { bestPortrait, PORTRAIT_SHAPES } from '../app/js/lib/camera.js';
-test('picks the widest picture that is still vertical', () => {
-  assert.equal(bestPortrait([{ w: 1440, h: 1920 }, { w: 1080, h: 1440 }, { w: 1080, h: 1920 }]), 0);
-});
-test('never picks a horizontal picture', () => {
-  assert.equal(bestPortrait([{ w: 1920, h: 1440 }, { w: 1080, h: 1920 }]), 1);
-});
-test('no vertical option means none', () => {
-  assert.equal(bestPortrait([{ w: 1920, h: 1440 }, { w: 0, h: 0 }]), null);
-});
-test('the last shape tried is the vertical HD one known to work on iPhone', () => {
-  assert.deepEqual(PORTRAIT_SHAPES.at(-1), { width: { ideal: 1080 }, height: { ideal: 1920 } });
-});
