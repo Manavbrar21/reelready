@@ -25,10 +25,9 @@ export async function render(root, { scriptId } = {}) {
   const words = countWords(text);
   let wpm = Number(localStorage.getItem('wpm') || 140);
   let mirror = localStorage.getItem('mirror') !== 'off';
-  let framing = localStorage.getItem('framing') || 'fill';
   let takeCount = (await listTakes(script.id)).length;
 
-  const video = h('video', { class: 'rec-video' + (mirror ? ' mirror' : '') + (framing === 'fit' ? ' fit' : ''), playsinline: true, muted: true, autoplay: true });
+  const video = h('video', { class: 'rec-video' + (mirror ? ' mirror' : '') + ' fit', playsinline: true, muted: true, autoplay: true });
   const promptText = h('div', { class: 'prompter-text' }, text);
   const prompter = h('div', { class: 'prompter' }, promptText);
   const countdown = h('div', { class: 'countdown' });
@@ -38,7 +37,6 @@ export async function render(root, { scriptId } = {}) {
   const speedLabel = h('span', {}, `Speed ${wpm}`);
   const speed = h('input', { type: 'range', min: 100, max: 200, step: 10, value: wpm });
   const mirrorBtn = h('button', { class: 'btn small secondary' }, 'Mirror');
-  const fullBtn = h('button', { class: 'btn small secondary' }, framing === 'fit' ? 'Close-up' : 'Wide view');
   const camInfo = h('span', { class: 'muted', style: 'font-size:11px' });
   const doneBtn = h('button', { class: 'btn small' }, 'Done');
   const backBtn = h('button', { class: 'btn small secondary' }, 'Back');
@@ -47,19 +45,12 @@ export async function render(root, { scriptId } = {}) {
   root.append(video, prompter, countdown,
     h('div', { class: 'rec-controls' },
       errorArea, saveErrors,
-      h('div', { class: 'rec-row' }, speedLabel, speed, fullBtn, mirrorBtn),
+      h('div', { class: 'rec-row' }, speedLabel, speed, mirrorBtn),
       h('div', { class: 'rec-row', style: 'margin-top:12px' }, backBtn, recBtn, doneBtn),
       h('div', { class: 'rec-row', style: 'margin-top:8px;justify-content:center;gap:12px' }, status, camInfo)));
 
   speed.oninput = () => { wpm = +speed.value; speedLabel.textContent = `Speed ${wpm}`; localStorage.setItem('wpm', wpm); };
   mirrorBtn.onclick = () => { mirror = !mirror; video.classList.toggle('mirror', mirror); localStorage.setItem('mirror', mirror ? 'on' : 'off'); };
-  // Wide view = the camera's full picture, shown whole (soft blur fills the rest in the reel).
-  fullBtn.onclick = () => {
-    if (recording || starting) return;
-    framing = framing === 'fit' ? 'fill' : 'fit'; localStorage.setItem('framing', framing);
-    video.classList.toggle('fit', framing === 'fit'); fullBtn.textContent = framing === 'fit' ? 'Close-up' : 'Wide view';
-    startCamera(true);
-  };
   backBtn.onclick = () => show('script');
   doneBtn.onclick = () => show('takes', { scriptId: script.id });
 
@@ -80,7 +71,8 @@ export async function render(root, { scriptId } = {}) {
     recBtn.disabled = true;
     try {
       if (fresh) stopCamera();
-      stream = await getCamera(level, framing === 'fit');
+      // Always the camera's full (widest) picture, shown whole.
+      stream = await getCamera(level, true);
       video.srcObject = stream;
       await video.play().catch(() => {});
       const ok = await waitForPicture(video, 3000);
